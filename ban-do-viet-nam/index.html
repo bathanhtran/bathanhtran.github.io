@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bản đồ Việt Nam — 34 tỉnh, thành phố</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800&family=Noto+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  /* TOKENS — Brand Kit A (chốt từ 03/12/2026, giữ nguyên tới khi Anh chốt đổi) */
+  :root {
+    --xanh-dem: #0B1220;        /* nền trang */
+    --xanh-dem-nhat: #0F1B2D;   /* nền panel */
+    --cyan-song: #22D3EE;       /* accent chính, viền, trạng thái chọn */
+    --cyan-sang: #67E8F9;       /* hover, nhấn nhẹ */
+    --mint: #34D399;            /* màu phân biệt tỉnh (xen kẽ) */
+    --hong-do: #FB7185;         /* màu phân biệt tỉnh (xen kẽ) */
+    --ho-phach: #FBBF24;        /* màu phân biệt tỉnh (xen kẽ) */
+    --trang-giay: #F8FAFC;      /* chữ chính */
+    --xam-khoi: #94A3B8;        /* chữ phụ */
+    --vien-mo: rgba(255, 255, 255, 0.10);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--xanh-dem);
+    color: var(--trang-giay);
+    font-family: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  header {
+    padding: 14px 20px 12px;
+    border-bottom: 1px solid var(--vien-mo);
+    background: var(--xanh-dem);
+    flex: 0 0 auto;
+  }
+  header h1 {
+    font-family: "Be Vietnam Pro", "Noto Sans", sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    margin: 0 0 2px;
+    letter-spacing: 0.2px;
+  }
+  header h1 .so { color: var(--cyan-song); }
+  header p {
+    margin: 0;
+    color: var(--xam-khoi);
+    font-size: 14px;
+  }
+
+  main {
+    flex: 1 1 auto;
+    display: flex;
+    min-height: 0;
+  }
+
+  aside {
+    width: 340px;
+    flex: 0 0 340px;
+    background: var(--xanh-dem-nhat);
+    border-right: 1px solid var(--vien-mo);
+    padding: 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .search-wrap { position: relative; }
+  .search-wrap svg {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    color: var(--xam-khoi);
+    pointer-events: none;
+  }
+  #search {
+    width: 100%;
+    padding: 10px 12px 10px 36px;
+    font: inherit;
+    font-size: 15px;
+    color: var(--trang-giay);
+    background: var(--xanh-dem);
+    border: 1px solid var(--vien-mo);
+    border-radius: 8px;
+    outline: none;
+  }
+  #search:focus { border-color: var(--cyan-song); }
+  #search::placeholder { color: var(--xam-khoi); }
+
+  #results {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  #results li {
+    padding: 9px 12px;
+    background: var(--xanh-dem);
+    border-bottom: 1px solid var(--vien-mo);
+    cursor: pointer;
+    font-size: 14px;
+  }
+  #results li:last-child { border-bottom: none; }
+  #results li:hover, #results li:focus-visible { background: rgba(34, 211, 238, 0.14); }
+  #results li .loai { color: var(--xam-khoi); font-size: 12px; }
+  #results .empty { cursor: default; color: var(--xam-khoi); }
+
+  .stats {
+    display: flex;
+    gap: 8px;
+  }
+  .stat {
+    flex: 1;
+    background: var(--xanh-dem);
+    border: 1px solid var(--vien-mo);
+    border-radius: 8px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .stat .so {
+    font-family: "Be Vietnam Pro", "Noto Sans", sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  .stat .nhan { font-size: 12px; color: var(--xam-khoi); margin-top: 2px; }
+  .stat.tong .so { color: var(--cyan-song); }
+  .stat.thanh-pho .so { color: var(--ho-phach); }
+  .stat.tinh .so { color: var(--mint); }
+
+  .actions { display: flex; gap: 8px; }
+  button {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 9px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 200ms, border-color 200ms;
+  }
+  button:focus-visible { outline: 2px solid var(--cyan-sang); outline-offset: 2px; }
+  .btn-chinh {
+    flex: 1;
+    background: var(--cyan-song);
+    color: var(--xanh-dem);
+    border: 1px solid var(--cyan-song);
+  }
+  .btn-chinh:hover { background: var(--cyan-sang); border-color: var(--cyan-sang); }
+  .btn-phu {
+    flex: 1;
+    background: transparent;
+    color: var(--cyan-song);
+    border: 1px solid var(--cyan-song);
+  }
+  .btn-phu:hover { background: rgba(34, 211, 238, 0.12); }
+
+  #detail {
+    background: var(--xanh-dem);
+    border: 1px solid var(--vien-mo);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  #detail h2 {
+    font-family: "Be Vietnam Pro", "Noto Sans", sans-serif;
+    font-size: 19px;
+    font-weight: 700;
+    margin: 0 0 8px;
+  }
+  #detail .loai {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+  }
+  #detail .loai.thanh-pho { color: var(--ho-phach); background: rgba(251, 191, 36, 0.14); }
+  #detail .loai.tinh { color: var(--mint); background: rgba(52, 211, 153, 0.14); }
+  #detail dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; }
+  #detail dt { color: var(--xam-khoi); }
+  #detail dd { margin: 0; text-align: right; }
+  #detail dd.so-lieu {
+    font-family: "Be Vietnam Pro", "Noto Sans", sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+  }
+  #detail .mo-ta { font-size: 14px; color: var(--xam-khoi); margin: 0; line-height: 1.5; }
+  #detail .link-xa {
+    display: inline-block;
+    margin-top: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--cyan-song);
+    text-decoration: none;
+    border: 1px solid var(--cyan-song);
+    border-radius: 8px;
+    padding: 8px 12px;
+  }
+  #detail .link-xa:hover { background: rgba(34, 211, 238, 0.12); }
+
+  .chu-thich {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--xam-khoi);
+  }
+
+  #map {
+    flex: 1 1 auto;
+    background: var(--xanh-dem);
+    min-width: 0;
+  }
+  .leaflet-container { font-family: "Noto Sans", system-ui, sans-serif; background: var(--xanh-dem); }
+  .leaflet-popup-content-wrapper {
+    background: var(--xanh-dem-nhat);
+    color: var(--trang-giay);
+    border: 1px solid var(--vien-mo);
+    border-radius: 8px;
+    box-shadow: none;
+  }
+  .leaflet-popup-tip { background: var(--xanh-dem-nhat); border: 1px solid var(--vien-mo); }
+  .leaflet-popup-content { font-size: 14px; margin: 10px 14px; line-height: 1.5; }
+  .leaflet-tooltip {
+    background: var(--xanh-dem-nhat);
+    color: var(--trang-giay);
+    border: 1px solid var(--cyan-song);
+    border-radius: 6px;
+    box-shadow: none;
+    font-size: 13px;
+  }
+  .leaflet-tooltip::before { display: none; }
+  .leaflet-control-attribution {
+    background: rgba(11, 18, 32, 0.75) !important;
+    color: var(--xam-khoi) !important;
+    font-size: 10px;
+  }
+  .leaflet-control-attribution a { color: var(--cyan-song) !important; }
+  .leaflet-control-zoom a {
+    background: var(--xanh-dem-nhat) !important;
+    color: var(--trang-giay) !important;
+    border-color: var(--vien-mo) !important;
+  }
+
+  @media (max-width: 768px) {
+    main { flex-direction: column; }
+    aside {
+      width: 100%;
+      flex: 0 0 auto;
+      max-height: 42vh;
+      border-right: none;
+      border-bottom: 1px solid var(--vien-mo);
+    }
+    header h1 { font-size: 19px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bản đồ <span class="so">Việt Nam</span> — 34 tỉnh, thành phố</h1>
+  <p>9 thành phố trực thuộc Trung ương · 25 tỉnh · Cập nhật tới 20/9/2026</p>
+</header>
+
+<main>
+  <aside>
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+      <input id="search" type="search" placeholder="Tìm tỉnh, thành phố… (gõ không dấu)" aria-label="Tìm tỉnh, thành phố">
+      <ul id="results" aria-live="polite"></ul>
+    </div>
+
+    <div class="stats" id="stats" aria-label="Tổng số đơn vị"></div>
+
+    <div class="actions">
+      <button class="btn-chinh" id="btn-toan-quoc" type="button">Toàn quốc</button>
+      <button class="btn-phu" id="btn-quan-dao" type="button">Hoàng Sa · Trường Sa</button>
+    </div>
+
+    <section id="detail" aria-live="polite"></section>
+
+    <p class="chu-thich">Ranh giới theo cấu trúc mới sau sáp nhập 2025: 34 tỉnh/thành — 9 thành phố trực thuộc Trung ương và 25 tỉnh (cập nhật tới 20/9/2026, gồm Đồng Nai, Quảng Ninh, Bắc Ninh lên thành phố). Màu nền chỉ để phân biệt các tỉnh, không mang ý nghĩa số liệu. Quần đảo Hoàng Sa, Trường Sa vẫn có trong dữ liệu — bấm nút “Hoàng Sa · Trường Sa” hoặc kéo bản đồ sang phải để xem. Chỉ dùng để trình bày, không dùng cho pháp lý/địa chính.</p>
+  </aside>
+
+  <div id="map" role="application" aria-label="Bản đồ Việt Nam cấp tỉnh"></div>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* TOKENS — Brand Kit A, khớp khối :root trong CSS */
+  var TOKENS = {
+    xanhDem: '#0B1220',
+    cyanSong: '#22D3EE',
+    cyanSang: '#67E8F9',
+    mint: '#34D399',
+    hongDo: '#FB7185',
+    hoPhach: '#FBBF24',
+    trangGiay: '#F8FAFC'
+  };
+
+  /* 5 màu nền nhạt xen kẽ, chỉ để phân biệt tỉnh — không mang ý nghĩa số liệu */
+  var FILL_CYCLE = [
+    'rgba(34, 211, 238, 0.18)',
+    'rgba(52, 211, 153, 0.18)',
+    'rgba(251, 191, 36, 0.20)',
+    'rgba(251, 113, 133, 0.18)',
+    'rgba(103, 232, 249, 0.18)'
+  ];
+  var FILL_CYCLE_HOVER = [
+    'rgba(34, 211, 238, 0.42)',
+    'rgba(52, 211, 153, 0.42)',
+    'rgba(251, 191, 36, 0.44)',
+    'rgba(251, 113, 133, 0.42)',
+    'rgba(103, 232, 249, 0.42)'
+  ];
+  var LOAI_LABEL = { thanh_pho: 'Thành phố trực thuộc Trung ương', tinh: 'Tỉnh' };
+
+  /* Khung đất liền (đã tính từ dữ liệu: loại 185 đa giác đảo xa Hoàng Sa,
+     Trường Sa ở kinh độ > 110; chúng vẫn có trong lớp, xem bằng nút riêng) */
+  var MAINLAND_BOUNDS = L.latLngBounds([7.316, 102.1415], [23.3933, 109.9615]);
+  var ISLANDS_VIEW = { center: [14.5, 113.5], zoom: 6 };
+
+  var map = L.map('map', { zoomControl: true, minZoom: 5, maxZoom: 14 });
+  map.attributionControl.setPrefix(false);
+  // Đặt khung nhìn ban đầu trước khi thêm bất kỳ lớp nào: Leaflet cần map đã
+  // load (có tâm + mức zoom) thì renderer mới vẽ được polygon. fitBounds sau
+  // khi tải dữ liệu sẽ chỉnh lại khung cho vừa đúng đất liền.
+  map.setView([15.35, 106.05], 6);
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
+    subdomains: 'abcd',
+    maxZoom: 19
+  }).addTo(map);
+
+  var detailEl = document.getElementById('detail');
+  var searchEl = document.getElementById('search');
+  var resultsEl = document.getElementById('results');
+  var statsEl = document.getElementById('stats');
+
+  var unitsLayer = null;
+  var selectedLayer = null;
+  var selectedFeature = null;
+  var colorByCode = {};
+
+  function fmtArea(km2) {
+    return km2.toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' km²';
+  }
+  function fmtAreaTotal(km2) {
+    return Math.round(km2).toLocaleString('vi-VN') + ' km²';
+  }
+
+  function normalize(str) {
+    return (str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd').replace(/Đ/g, 'D')
+      .toLowerCase();
+  }
+
+  function baseStyle(feature) {
+    return {
+      fillColor: colorByCode[feature.properties.code],
+      fillOpacity: 1,
+      color: 'rgba(34, 211, 238, 0.55)',
+      weight: 1
+    };
+  }
+  function hoverStyle(feature) {
+    var i = FILL_CYCLE.indexOf(colorByCode[feature.properties.code]);
+    return {
+      fillColor: FILL_CYCLE_HOVER[i >= 0 ? i : 0],
+      fillOpacity: 1,
+      color: TOKENS.cyanSang,
+      weight: 2
+    };
+  }
+  function selectedStyle() {
+    return {
+      fillColor: 'rgba(34, 211, 238, 0.35)',
+      fillOpacity: 1,
+      color: TOKENS.cyanSong,
+      weight: 3
+    };
+  }
+
+  function showCountry(data) {
+    var total = data.features.reduce(function (sum, f) { return sum + f.properties.areaKm2; }, 0);
+    var cities = data.features.filter(function (f) { return f.properties.level === 'thanh_pho'; }).length;
+    detailEl.innerHTML =
+      '<h2>Cả nước</h2>' +
+      '<dl>' +
+      '<dt>Tổng số tỉnh/thành</dt><dd class="so-lieu">' + data.features.length + '</dd>' +
+      '<dt>Thành phố trực thuộc TW</dt><dd>' + cities + '</dd>' +
+      '<dt>Tỉnh</dt><dd>' + (data.features.length - cities) + '</dd>' +
+      '<dt>Tổng diện tích</dt><dd class="so-lieu">' + fmtAreaTotal(total) + '</dd>' +
+      '</dl>';
+    statsEl.innerHTML =
+      '<div class="stat tong"><div class="so">' + data.features.length + '</div><div class="nhan">Tỉnh/thành</div></div>' +
+      '<div class="stat thanh-pho"><div class="so">' + cities + '</div><div class="nhan">Thành phố</div></div>' +
+      '<div class="stat tinh"><div class="so">' + (data.features.length - cities) + '</div><div class="nhan">Tỉnh</div></div>';
+  }
+
+  function showUnit(feature) {
+    var p = feature.properties;
+    var extra = '';
+    if (p.code === '44') {
+      extra = '<a class="link-xa" href="/ban-do-quang-tri/">Xem 78 xã, phường →</a>';
+    } else {
+      extra = '<p class="mo-ta" style="margin-top:10px">Chưa có bản đồ xã/phường cho tỉnh này.</p>';
+    }
+    detailEl.innerHTML =
+      '<span class="loai ' + p.level + '">' + LOAI_LABEL[p.level] + '</span>' +
+      '<h2>' + p.fullName + '</h2>' +
+      '<dl>' +
+      '<dt>Diện tích</dt><dd class="so-lieu">' + fmtArea(p.areaKm2) + '</dd>' +
+      '<dt>Mã tỉnh</dt><dd>' + p.code + '</dd>' +
+      '</dl>' + extra;
+  }
+
+  function selectFeature(feature, layer) {
+    if (selectedLayer && selectedLayer !== layer) {
+      unitsLayer.resetStyle(selectedLayer);
+    }
+    selectedFeature = feature;
+    selectedLayer = layer;
+    layer.setStyle(selectedStyle());
+    layer.bringToFront();
+    showUnit(feature);
+    layer.bindTooltip(feature.properties.fullName, { sticky: true }).openTooltip();
+  }
+
+  function onEachUnit(feature, layer) {
+    var p = feature.properties;
+    layer.bindTooltip(p.fullName, { sticky: true, direction: 'top' });
+    layer.on({
+      mouseover: function () {
+        if (layer !== selectedLayer) layer.setStyle(hoverStyle(feature));
+      },
+      mouseout: function () {
+        if (layer !== selectedLayer) unitsLayer.resetStyle(layer);
+      },
+      click: function () { selectFeature(feature, layer); }
+    });
+  }
+
+  function zoomToFeature(feature, layer) {
+    map.flyToBounds(layer.getBounds(), { padding: [30, 30], duration: 0.6 });
+    selectFeature(feature, layer);
+  }
+
+  function doSearch() {
+    var q = normalize(searchEl.value.trim());
+    resultsEl.innerHTML = '';
+    if (q.length < 2) return;
+    var hits = [];
+    unitsLayer.eachLayer(function (layer) {
+      var p = layer.feature.properties;
+      if (normalize(p.name).indexOf(q) !== -1 || normalize(p.fullName).indexOf(q) !== -1) {
+        hits.push({ feature: layer.feature, layer: layer });
+      }
+    });
+    hits.sort(function (a, b) { return a.feature.properties.name.localeCompare(b.feature.properties.name, 'vi'); });
+    if (hits.length === 0) {
+      var li = document.createElement('li');
+      li.className = 'empty';
+      li.textContent = 'Không tìm thấy tỉnh/thành nào tên “' + searchEl.value.trim() + '”.';
+      resultsEl.appendChild(li);
+      return;
+    }
+    hits.slice(0, 8).forEach(function (hit) {
+      var p = hit.feature.properties;
+      var item = document.createElement('li');
+      item.tabIndex = 0;
+      item.innerHTML = p.fullName + ' <span class="loai">' + fmtArea(p.areaKm2) + '</span>';
+      var go = function () {
+        resultsEl.innerHTML = '';
+        searchEl.value = p.fullName;
+        zoomToFeature(hit.feature, hit.layer);
+      };
+      item.addEventListener('click', go);
+      item.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+      resultsEl.appendChild(item);
+    });
+  }
+
+  searchEl.addEventListener('input', doSearch);
+  searchEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      var first = resultsEl.querySelector('li:not(.empty)');
+      if (first) first.click();
+    }
+  });
+
+  document.getElementById('btn-toan-quoc').addEventListener('click', function () {
+    map.flyToBounds(MAINLAND_BOUNDS, { padding: [20, 20], duration: 0.6 });
+    if (selectedLayer) { unitsLayer.resetStyle(selectedLayer); selectedLayer = null; selectedFeature = null; }
+    if (window.__unitsData) showCountry(window.__unitsData);
+  });
+
+  document.getElementById('btn-quan-dao').addEventListener('click', function () {
+    map.flyTo([ISLANDS_VIEW.center[0], ISLANDS_VIEW.center[1]], ISLANDS_VIEW.zoom, { duration: 0.8 });
+  });
+
+  function loadFail(err) {
+    detailEl.innerHTML = '<p class="mo-ta">Không tải được dữ liệu bản đồ (' + err.message + '). Hãy mở app qua máy chủ web hoặc GitHub Pages, không mở trực tiếp file HTML.</p>';
+  }
+
+  fetch('viet-nam-34-tinh.geojson')
+    .then(function (r) { if (!r.ok) throw new Error('viet-nam-34-tinh.geojson: ' + r.status); return r.json(); })
+    .then(function (units) {
+      window.__unitsData = units;
+      units.features.forEach(function (f, i) {
+        colorByCode[f.properties.code] = FILL_CYCLE[i % FILL_CYCLE.length];
+      });
+      unitsLayer = L.geoJSON(units, { style: baseStyle, onEachFeature: onEachUnit }).addTo(map);
+      showCountry(units);
+      map.fitBounds(MAINLAND_BOUNDS, { padding: [20, 20] });
+    })
+    .catch(loadFail);
+})();
+</script>
+</body>
+</html>
