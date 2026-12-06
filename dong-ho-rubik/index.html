@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Đồng hồ bấm giờ Rubik — Offline</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #0f1220; color: #f1f5f9; min-height: 100vh; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 8px 0 4px; }
+  .sub { color: #94a3b8; font-size: 13px; margin-bottom: 16px; }
+  .card { background: #1a1e30; border: 1px solid #2b3150; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  select, button { font-size: 15px; padding: 8px 10px; border-radius: 8px; border: 1px solid #3b4266; background: #232842; color: #f1f5f9; }
+  button { cursor: pointer; }
+  #scrambleText { font-size: 20px; font-weight: 600; letter-spacing: 1px; line-height: 1.6; word-spacing: 6px; text-align: center; min-height: 32px; margin: 12px 0 4px; }
+  #timerArea { text-align: center; padding: 28px 10px; cursor: pointer; touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; border-radius: 12px; }
+  #timerDisplay { font-size: 64px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 2px; }
+  #timerDisplay.running { color: #4ade80; }
+  #timerDisplay.inspect { color: #fbbf24; }
+  #timerDisplay.holding { color: #f87171; }
+  #timerDisplay.armed { color: #4ade80; }
+  #statusText { color: #94a3b8; margin-top: 8px; font-size: 14px; }
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; text-align: center; }
+  .stat b { display: block; font-size: 18px; }
+  .stat span { font-size: 12px; color: #94a3b8; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .tabs button.active { background: #2563eb; border-color: #2563eb; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 4px; border-bottom: 1px solid #2b3150; font-size: 15px; }
+  .row .t { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .row .s { color: #94a3b8; font-size: 12px; word-break: break-word; }
+  .mini { font-size: 12px; padding: 4px 8px; margin-left: 4px; }
+  .mini.on { background: #b45309; border-color: #b45309; }
+  .mini.dnf { background: #b91c1c; border-color: #b91c1c; }
+  .hint { font-size: 13px; color: #94a3b8; line-height: 1.7; }
+  .learn { background: #12233d; border: 1px solid #1e3a5f; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>⏱️ Đồng hồ bấm giờ Rubik — bản offline</h1>
+  <p class="sub">1 file duy nhất, không cần mạng. Bấm giữ vùng đồng hồ 0.5 giây (đỏ → xanh) rồi thả ra để bắt đầu, chạm để dừng — như thi thật. <b>• Bản v5</b></p>
+
+  <div class="card">
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <label>Loại khối:
+        <select id="cubeSelect">
+          <option value="2x2">2×2</option>
+          <option value="3x3" selected>3×3</option>
+          <option value="4x4">4×4</option>
+          <option value="5x5">5×5</option>
+        </select>
+      </label>
+      <button id="newScrambleBtn">🎲 Scramble mới</button>
+      <label style="margin-left:auto; font-size:14px;"><input type="checkbox" id="inspectToggle"> Kiểm tra 15 giây</label>
+    </div>
+    <p id="scrambleText"></p>
+    <div id="timerArea">
+      <div id="timerDisplay">0.00</div>
+      <div id="statusText">Bấm giữ để bắt đầu</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button id="tabHistoryBtn" class="active">📜 Lịch sử giải</button>
+    <button id="tabPracticeBtn">🎯 Luyện tập theo bước</button>
+  </div>
+
+  <div class="card" id="panelHistory">
+    <div class="stats">
+      <div class="stat"><b id="statCount">0</b><span>Số lần</span></div>
+      <div class="stat"><b id="statBest">—</b><span>Tốt nhất</span></div>
+      <div class="stat"><b id="statAo5">—</b><span>TB 5</span></div>
+      <div class="stat"><b id="statAo12">—</b><span>TB 12</span></div>
+      <div class="stat"><b id="statMean">—</b><span>TB chung</span></div>
+    </div>
+    <div id="historyList" style="margin-top:10px;"></div>
+    <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+      <button id="exportBtn">⬇️ Xuất lịch sử (JSON)</button>
+      <button id="importBtn">⬆️ Nhập lịch sử</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none;">
+      <button id="clearHistoryBtn" style="margin-left:auto;">🗑️ Xóa hết</button>
+    </div>
+  </div>
+
+  <div class="card" id="panelPractice" style="display:none;">
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <label>Phương pháp:
+        <select id="methodSelect"></select>
+      </label>
+      <label>Bước:
+        <select id="stepSelect"></select>
+      </label>
+    </div>
+    <p class="hint" id="practiceHint"></p>
+    <div class="stats" style="grid-template-columns: repeat(3, 1fr);">
+      <div class="stat"><b id="pStatCount">0</b><span>Số lần</span></div>
+      <div class="stat"><b id="pStatBest">—</b><span>Tốt nhất</span></div>
+      <div class="stat"><b id="pStatMean">—</b><span>TB chung</span></div>
+    </div>
+    <div id="practiceList" style="margin-top:10px;"></div>
+    <div style="margin-top:12px;"><button id="clearPracticeBtn">🗑️ Xóa hết lượt luyện tập</button></div>
+  </div>
+
+  <div class="card learn">
+    <b>📚 Hôm nay Anh học được gì</b>
+    <p class="hint" style="margin:6px 0 0;">— Đồng hồ dùng <b>performance.now()</b> để đo chính xác tới 1/100 giây, hiển thị bằng <b>setInterval 10ms</b>.<br>
+    — Scramble sinh ngẫu nhiên, không lặp cùng 1 mặt 2 lần liên tiếp.<br>
+    — Lịch sử lưu trong <b>localStorage</b> của trình duyệt trên máy này nên mở lại vẫn còn, nhưng không đồng bộ sang máy khác — muốn mang sang máy khác thì dùng nút Xuất / Nhập JSON.<br>
+    — Bấm giữ dùng <b>touchstart / touchend</b> (điện thoại) + <b>mousedown / mouseup</b> (máy tính) + <b>setTimeout 500ms</b>: giữ đủ lâu chữ mới xanh (sẵn sàng), thả ra mới chạy; thả sớm thì hủy. Chặn menu giữ lâu của trình duyệt bằng <b>touch-action: none</b> và <b>contextmenu</b>.<br>
+    — Phím tắt: giữ <b>Space</b> 0.5 giây rồi thả ra để bắt đầu, chạm để dừng, <b>N</b> lấy scramble mới.</p>
+  </div>
+</div>
+<script>// Bộ nhớ an toàn: Chrome trên điện thoại chặn localStorage khi mở file trực tiếp (file://),
+// truy cập thẳng sẽ ném lỗi và chết cả code. Dùng thử localStorage, lỗi thì nhớ tạm trong RAM.
+var store = (function () {
+  try {
+    localStorage.setItem('__t', '1');
+    localStorage.removeItem('__t');
+    return localStorage;
+  } catch (e) {
+    var m = {};
+    return {
+      getItem: function (k) { return k in m ? m[k] : null; },
+      setItem: function (k, v) { m[k] = String(v); },
+      removeItem: function (k) { delete m[k]; }
+    };
+  }
+})();
+
+// ===== Dữ liệu =====
+var METHODS = {
+  'Cơ bản (người mới)': ['Chữ thập trắng', 'Góc tầng 1', 'Cạnh tầng 2', 'Chữ thập vàng', 'Hoán vị cạnh', 'Hoán vị góc', 'Lật góc'],
+  'CFOP': ['Cross', 'F2L', 'OLL', 'PLL'],
+  'Roux': ['First Block', 'Second Block', 'CMLL', 'LSE'],
+  'ZZ': ['EOLine', 'F2L', 'OLL', 'PLL']
+};
+var SCRAMBLE_LEN = { '2x2': 11, '3x3': 20, '4x4': 40, '5x5': 60 };
+var FACES = {
+  '2x2': ['U', 'R', 'F'],
+  '3x3': ['U', 'D', 'L', 'R', 'F', 'B'],
+  '4x4': ['U', 'D', 'L', 'R', 'F', 'B', 'Uw', 'Dw', 'Lw', 'Rw', 'Fw', 'Bw'],
+  '5x5': ['U', 'D', 'L', 'R', 'F', 'B', 'Uw', 'Dw', 'Lw', 'Rw', 'Fw', 'Bw']
+};
+var MODS = ['', "'", '2'];
+
+function $(id) { return document.getElementById(id); }
+function load(key, fallback) {
+  try { var v = JSON.parse(store.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; }
+}
+function save(key, val) { try { store.setItem(key, JSON.stringify(val)); } catch (e) {} }
+
+var solves = load('rubikOfflineSolves', []);
+var practiceSolves = load('rubikOfflinePractice', []);
+var cube = store.getItem('rubikOfflineCube') || '3x3';
+var scramble = '';
+var mode = 'history'; // 'history' = bấm giờ thường, 'practice' = luyện tập theo bước
+var timerState = 'idle'; // idle | inspect | running
+var startTime = 0, timerInt = null, inspectInt = null, inspectLeft = 15;
+var method = store.getItem('rubikOfflineMethod') || 'CFOP';
+var step = store.getItem('rubikOfflineStep') || 'Cross';
+
+// ===== Scramble: ngẫu nhiên, không lặp cùng 1 mặt 2 lần liên tiếp =====
+function genScramble(c) {
+  var faces = FACES[c] || FACES['3x3'];
+  var n = SCRAMBLE_LEN[c] || 20;
+  var out = [], prev = '';
+  while (out.length < n) {
+    var f = faces[Math.floor(Math.random() * faces.length)];
+    if (f === prev) continue;
+    out.push(f + MODS[Math.floor(Math.random() * MODS.length)]);
+    prev = f;
+  }
+  return out.join(' ');
+}
+function newScramble() { scramble = genScramble(cube); $('scrambleText').textContent = scramble; }
+
+// ===== Định dạng giờ =====
+function fmtTime(ms) {
+  if (ms == null || !isFinite(ms)) return '—';
+  var cs = Math.round(ms / 10);
+  var s = Math.floor(cs / 100), c = cs % 100;
+  if (s < 60) return s + '.' + String(c).padStart(2, '0');
+  var m = Math.floor(s / 60), ss = s % 60;
+  return m + ':' + String(ss).padStart(2, '0') + '.' + String(c).padStart(2, '0');
+}
+// Thời gian tính phạt: +2 cộng 2000ms, DNF là vô cùng
+function effTime(s) {
+  if (s.penalty === 'DNF') return Infinity;
+  return s.time + (s.penalty === '+2' ? 2000 : 0);
+}
+// Trung bình n lần gần nhất, bỏ tốt nhất và tệ nhất (chuẩn WCA). Null nếu chưa đủ hoặc DNF từ 2 lần.
+function calcAo(list, n) {
+  if (list.length < n) return null;
+  var last = list.slice(-n);
+  var dnf = last.filter(function (s) { return s.penalty === 'DNF'; }).length;
+  if (dnf >= 2) return null;
+  var eff = last.map(effTime).sort(function (a, b) { return a - b; });
+  eff.shift(); eff.pop(); // bỏ tốt nhất và tệ nhất (1 lần DNF là tệ nhất nên bị bỏ)
+  var sum = eff.reduce(function (a, b) { return a + b; }, 0);
+  return sum / eff.length;
+}
+function meanTime(list) {
+  var ok = list.map(effTime).filter(isFinite);
+  if (!ok.length) return null;
+  return ok.reduce(function (a, b) { return a + b; }, 0) / ok.length;
+}
+function bestTime(list) {
+  var ok = list.map(effTime).filter(isFinite);
+  return ok.length ? Math.min.apply(null, ok) : null;
+}
+
+// ===== Đồng hồ =====
+function showTime(ms) { $('timerDisplay').textContent = fmtTime(ms); }
+function setStatus(t) { $('statusText').textContent = t; }
+function stopIntervals() {
+  if (timerInt) { clearInterval(timerInt); timerInt = null; }
+  if (inspectInt) { clearInterval(inspectInt); inspectInt = null; }
+}
+function startRunning() {
+  stopIntervals();
+  timerState = 'running';
+  startTime = performance.now();
+  $('timerDisplay').className = 'running';
+  setStatus('Đang chạy — chạm để dừng');
+  timerInt = setInterval(function () { showTime(performance.now() - startTime); }, 10);
+}
+function startInspect() {
+  timerState = 'inspect';
+  inspectLeft = 15;
+  $('timerDisplay').className = 'inspect';
+  showTime(15000);
+  setStatus('Kiểm tra — chạm để bắt đầu sớm');
+  inspectInt = setInterval(function () {
+    inspectLeft -= 0.1;
+    if (inspectLeft <= 0) { startRunning(); return; }
+    showTime(inspectLeft * 1000);
+  }, 100);
+}
+function stopRunning() {
+  var ms = performance.now() - startTime;
+  stopIntervals();
+  timerState = 'idle';
+  $('timerDisplay').className = '';
+  showTime(ms);
+  setStatus('Bấm giữ để bắt đầu');
+  var rec = { id: Date.now(), time: Math.round(ms), date: new Date().toISOString(), penalty: null };
+  if (mode === 'practice') {
+    rec.method = method; rec.step = step; rec.scramble = scramble;
+    practiceSolves.push(rec);
+    save('rubikOfflinePractice', practiceSolves);
+    renderPractice();
+  } else {
+    rec.cube = cube; rec.scramble = scramble;
+    solves.push(rec);
+    save('rubikOfflineSolves', solves);
+    renderHistory();
+  }
+  newScramble();
+}
+// ===== Bấm giữ để bắt đầu (như đồng hồ thi thật) =====
+var HOLD_MS = 500; // giữ 0.5 giây mới tính là sẵn sàng
+var holdTimer = null;
+function beginHold() {
+  timerState = 'holding';
+  $('timerDisplay').className = 'holding';
+  setStatus('Đang giữ... đủ 0.5 giây sẽ xanh');
+  holdTimer = setTimeout(function () {
+    if (timerState !== 'holding') return;
+    timerState = 'armed';
+    $('timerDisplay').className = 'armed';
+    setStatus('Thả ra để bắt đầu');
+  }, HOLD_MS);
+}
+function cancelHold() {
+  if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+  if (timerState === 'holding' || timerState === 'armed') {
+    timerState = 'idle';
+    $('timerDisplay').className = '';
+    setStatus('Bấm giữ để bắt đầu');
+  }
+}
+function onPress() { // bấm xuống (chuột / chạm / phím Space)
+  if (timerState === 'running') { stopRunning(); return; }
+  if (timerState === 'inspect') { startRunning(); return; }
+  if (timerState === 'idle') { beginHold(); }
+}
+function onRelease() { // thả ra
+  if (timerState === 'armed') {
+    if ($('inspectToggle').checked) { startInspect(); } else { startRunning(); }
+    return;
+  }
+  if (timerState === 'holding') { cancelHold(); }
+}
+
+// ===== Hiển thị =====
+function escapeHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function penaltyButtons(s, kind) {
+  var p2 = s.penalty === '+2' ? ' on' : '';
+  var dn = s.penalty === 'DNF' ? ' dnf' : '';
+  return '<button class="mini' + p2 + '" data-act="plus2" data-kind="' + kind + '" data-id="' + s.id + '">+2</button>'
+    + '<button class="mini' + dn + '" data-act="dnf" data-kind="' + kind + '" data-id="' + s.id + '">DNF</button>'
+    + '<button class="mini" data-act="del" data-kind="' + kind + '" data-id="' + s.id + '">✕</button>';
+}
+function rowHtml(s, kind) {
+  var t = s.penalty === 'DNF' ? 'DNF' : fmtTime(effTime(s));
+  var sub = (s.cube ? s.cube + ' · ' : '') + (s.method ? s.method + ' — ' + s.step + ' · ' : '') + (s.scramble || '');
+  return '<div class="row"><div><span class="t">' + t + '</span><div class="s">' + escapeHtml(sub) + '</div></div><div style="white-space:nowrap;">' + penaltyButtons(s, kind) + '</div></div>';
+}
+function renderHistory() {
+  var list = solves.filter(function (s) { return s.cube === cube; });
+  $('statCount').textContent = list.length;
+  $('statBest').textContent = fmtTime(bestTime(list));
+  $('statAo5').textContent = fmtTime(calcAo(list, 5));
+  $('statAo12').textContent = fmtTime(calcAo(list, 12));
+  $('statMean').textContent = fmtTime(meanTime(list));
+  $('historyList').innerHTML = list.slice().reverse().map(function (s) { return rowHtml(s, 'h'); }).join('')
+    || '<p class="hint">Chưa có lần giải nào cho khối ' + cube + '. Chạm đồng hồ để bấm giờ lần đầu nhé.</p>';
+}
+function renderPractice() {
+  var list = practiceSolves.filter(function (s) { return s.method === method && s.step === step; });
+  $('pStatCount').textContent = list.length;
+  $('pStatBest').textContent = fmtTime(bestTime(list));
+  $('pStatMean').textContent = fmtTime(meanTime(list));
+  $('practiceHint').textContent = 'Đang luyện: ' + method + ' — ' + step + '. Bấm giờ như bình thường, lần giải sẽ lưu vào đúng bước này.';
+  $('practiceList').innerHTML = list.slice().reverse().map(function (s) { return rowHtml(s, 'p'); }).join('')
+    || '<p class="hint">Chưa có lần luyện nào cho bước này.</p>';
+}
+function fillMethods() {
+  $('methodSelect').innerHTML = Object.keys(METHODS).map(function (m) { return '<option' + (m === method ? ' selected' : '') + '>' + m + '</option>'; }).join('');
+  fillSteps();
+}
+function fillSteps() {
+  var steps = METHODS[method] || [];
+  if (steps.indexOf(step) === -1) step = steps[0];
+  $('stepSelect').innerHTML = steps.map(function (s) { return '<option' + (s === step ? ' selected' : '') + '>' + s + '</option>'; }).join('');
+  store.setItem('rubikOfflineStep', step);
+}
+function onListClick(e) {
+  var b = e.target.closest ? e.target.closest('button[data-act]') : null;
+  if (!b) return;
+  var id = Number(b.getAttribute('data-id'));
+  var kind = b.getAttribute('data-kind');
+  var arr = kind === 'p' ? practiceSolves : solves;
+  var key = kind === 'p' ? 'rubikOfflinePractice' : 'rubikOfflineSolves';
+  var i = arr.findIndex(function (s) { return s.id === id; });
+  if (i === -1) return;
+  var act = b.getAttribute('data-act');
+  if (act === 'del') { arr.splice(i, 1); }
+  else if (act === 'plus2') { arr[i].penalty = arr[i].penalty === '+2' ? null : '+2'; }
+  else if (act === 'dnf') { arr[i].penalty = arr[i].penalty === 'DNF' ? null : 'DNF'; }
+  save(key, arr);
+  if (kind === 'p') renderPractice(); else renderHistory();
+}
+function download(name, text) {
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = name; a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+}
+function switchTab(m) {
+  mode = m;
+  $('tabHistoryBtn').classList.toggle('active', m === 'history');
+  $('tabPracticeBtn').classList.toggle('active', m === 'practice');
+  $('panelHistory').style.display = m === 'history' ? '' : 'none';
+  $('panelPractice').style.display = m === 'practice' ? '' : 'none';
+  if (m === 'practice') renderPractice();
+}
+
+// ===== Khởi động =====
+function init() {
+  $('cubeSelect').value = cube;
+  newScramble();
+  fillMethods();
+  renderHistory();
+  renderPractice();
+  var area = $('timerArea');
+  // Chạm (điện thoại): touchstart/touchend riêng, vì pointerdown trên Chrome Android
+  // hay bị trình duyệt giành lấy để hiện menu giữ lâu (kèm pointercancel) làm hỏng bấm giữ.
+  area.addEventListener('touchstart', function (e) { e.preventDefault(); onPress(); }, { passive: false });
+  area.addEventListener('touchend', function (e) { e.preventDefault(); onRelease(); });
+  area.addEventListener('touchcancel', cancelHold);
+  // Chuột (máy tính)
+  area.addEventListener('mousedown', function (e) { e.preventDefault(); onPress(); });
+  area.addEventListener('mouseup', onRelease);
+  area.addEventListener('mouseleave', function () { if (timerState === 'holding') cancelHold(); });
+  // Chặn menu khi giữ lâu trên điện thoại
+  area.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' && !e.repeat) { e.preventDefault(); onPress(); }
+    if ((e.key === 'n' || e.key === 'N') && timerState === 'idle') { newScramble(); }
+  });
+  document.addEventListener('keyup', function (e) {
+    if (e.code === 'Space') { e.preventDefault(); onRelease(); }
+  });
+  $('newScrambleBtn').addEventListener('click', function () { if (timerState === 'idle') newScramble(); });
+  $('cubeSelect').addEventListener('change', function () {
+    cube = $('cubeSelect').value;
+    store.setItem('rubikOfflineCube', cube);
+    newScramble(); renderHistory();
+  });
+  $('tabHistoryBtn').addEventListener('click', function () { switchTab('history'); });
+  $('tabPracticeBtn').addEventListener('click', function () { switchTab('practice'); });
+  $('methodSelect').addEventListener('change', function () {
+    method = $('methodSelect').value;
+    store.setItem('rubikOfflineMethod', method);
+    fillSteps(); renderPractice();
+  });
+  $('stepSelect').addEventListener('change', function () {
+    step = $('stepSelect').value;
+    store.setItem('rubikOfflineStep', step);
+    renderPractice();
+  });
+  $('historyList').addEventListener('click', onListClick);
+  $('practiceList').addEventListener('click', onListClick);
+  $('clearHistoryBtn').addEventListener('click', function () {
+    if (!confirm('Xóa hết lịch sử giải của khối ' + cube + '?')) return;
+    solves = solves.filter(function (s) { return s.cube !== cube; });
+    save('rubikOfflineSolves', solves); renderHistory();
+  });
+  $('clearPracticeBtn').addEventListener('click', function () {
+    if (!confirm('Xóa hết các lượt luyện tập?')) return;
+    practiceSolves = [];
+    save('rubikOfflinePractice', practiceSolves); renderPractice();
+  });
+  $('exportBtn').addEventListener('click', function () {
+    download('rubik-lich-su.json', JSON.stringify({ solves: solves, practice: practiceSolves }, null, 2));
+  });
+  $('importBtn').addEventListener('click', function () { $('importFile').click(); });
+  $('importFile').addEventListener('change', function (e) {
+    var f = e.target.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var d = JSON.parse(r.result);
+        if (Array.isArray(d.solves)) solves = solves.concat(d.solves);
+        if (Array.isArray(d.practice)) practiceSolves = practiceSolves.concat(d.practice);
+        save('rubikOfflineSolves', solves);
+        save('rubikOfflinePractice', practiceSolves);
+        renderHistory(); renderPractice();
+        alert('Đã nhập xong lịch sử.');
+      } catch (err) { alert('File không đọc được, Anh kiểm tra lại file JSON nhé.'); }
+    };
+    r.readAsText(f);
+    e.target.value = '';
+  });
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
