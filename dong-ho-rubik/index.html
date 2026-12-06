@@ -5,41 +5,60 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Đồng hồ bấm giờ Rubik — Offline</title>
 <style>
+  /* TOKENS — Brand Kit A (bảng màu của Anh, giữ nguyên cho tới khi Anh chốt đổi):
+     --xanh-dem: #0B1220 (nền) · --xanh-dem-nhat: #0F1B2D (mặt thẻ)
+     --cyan-song: #22D3EE (nhấn chính) · --cyan-sang: #67E8F9 (nhấn nhạt)
+     --mint: #34D399 (tốt / đang chạy) · --hong-do: #FB7185 (xấu / DNF)
+     --ho-phach: #FBBF24 (cảnh báo / chờ) · --trang-giay: #F8FAFC (chữ chính)
+     --xam-khoi: #94A3B8 (chữ phụ) */
+  :root {
+    --xanh-dem: #0B1220;
+    --xanh-dem-nhat: #0F1B2D;
+    --cyan-song: #22D3EE;
+    --cyan-sang: #67E8F9;
+    --mint: #34D399;
+    --hong-do: #FB7185;
+    --ho-phach: #FBBF24;
+    --trang-giay: #F8FAFC;
+    --xam-khoi: #94A3B8;
+    --vien: rgba(148, 163, 184, .22);
+    --vien-dam: rgba(148, 163, 184, .38);
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #0f1220; color: #f1f5f9; min-height: 100vh; }
+  body { margin: 0; font-family: "Be Vietnam Pro", "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--xanh-dem); color: var(--trang-giay); min-height: 100vh; }
   .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
   h1 { font-size: 20px; margin: 8px 0 4px; }
-  .sub { color: #94a3b8; font-size: 13px; margin-bottom: 16px; }
-  .card { background: #1a1e30; border: 1px solid #2b3150; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
-  select, button { font-size: 15px; padding: 8px 10px; border-radius: 8px; border: 1px solid #3b4266; background: #232842; color: #f1f5f9; }
+  .sub { color: var(--xam-khoi); font-size: 13px; margin-bottom: 16px; }
+  .card { background: var(--xanh-dem-nhat); border: 1px solid var(--vien); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  select, button { font-size: 15px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--vien-dam); background: var(--xanh-dem-nhat); color: var(--trang-giay); }
   button { cursor: pointer; }
   #scrambleText { font-size: 20px; font-weight: 600; letter-spacing: 1px; line-height: 1.6; word-spacing: 6px; text-align: center; min-height: 32px; margin: 12px 0 4px; }
   #timerArea { text-align: center; padding: 28px 10px; cursor: pointer; touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; border-radius: 12px; }
   #timerDisplay { font-size: 64px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 2px; }
-  #timerDisplay.running { color: #4ade80; }
-  #timerDisplay.inspect { color: #fbbf24; }
-  #timerDisplay.holding { color: #f87171; }
-  #timerDisplay.armed { color: #4ade80; }
-  #statusText { color: #94a3b8; margin-top: 8px; font-size: 14px; }
+  #timerDisplay.running { color: var(--mint); }
+  #timerDisplay.inspect { color: var(--ho-phach); }
+  #timerDisplay.holding { color: var(--ho-phach); }
+  #timerDisplay.armed { color: var(--mint); }
+  #statusText { color: var(--xam-khoi); margin-top: 8px; font-size: 14px; }
   .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; text-align: center; }
   .stat b { display: block; font-size: 18px; }
-  .stat span { font-size: 12px; color: #94a3b8; }
+  .stat span { font-size: 12px; color: var(--xam-khoi); }
   .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
-  .tabs button.active { background: #2563eb; border-color: #2563eb; }
-  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 4px; border-bottom: 1px solid #2b3150; font-size: 15px; }
+  .tabs button.active { background: var(--cyan-song); border-color: var(--cyan-song); color: var(--xanh-dem); }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 4px; border-bottom: 1px solid var(--vien); font-size: 15px; }
   .row .t { font-weight: 700; font-variant-numeric: tabular-nums; }
-  .row .s { color: #94a3b8; font-size: 12px; word-break: break-word; }
+  .row .s { color: var(--xam-khoi); font-size: 12px; word-break: break-word; }
   .mini { font-size: 12px; padding: 4px 8px; margin-left: 4px; }
-  .mini.on { background: #b45309; border-color: #b45309; }
-  .mini.dnf { background: #b91c1c; border-color: #b91c1c; }
-  .hint { font-size: 13px; color: #94a3b8; line-height: 1.7; }
-  .learn { background: #12233d; border: 1px solid #1e3a5f; }
+  .mini.on { background: var(--ho-phach); border-color: var(--ho-phach); color: var(--xanh-dem); }
+  .mini.dnf { background: var(--hong-do); border-color: var(--hong-do); color: var(--xanh-dem); }
+  .hint { font-size: 13px; color: var(--xam-khoi); line-height: 1.7; }
+  .learn { background: var(--xanh-dem-nhat); border: 1px solid rgba(34, 211, 238, .30); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>⏱️ Đồng hồ bấm giờ Rubik — bản offline</h1>
-  <p class="sub">1 file duy nhất, không cần mạng. Bấm giữ vùng đồng hồ 0.5 giây (đỏ → xanh) rồi thả ra để bắt đầu, chạm để dừng — như thi thật. <b>• Bản v5</b></p>
+  <p class="sub">1 file duy nhất, không cần mạng. Bấm giữ vùng đồng hồ 0.5 giây (đỏ → xanh) rồi thả ra để bắt đầu, chạm để dừng — như thi thật. <b>• Bản đầy đủ</b></p>
 
   <div class="card">
     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
@@ -77,6 +96,7 @@
     <div id="historyList" style="margin-top:10px;"></div>
     <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
       <button id="exportBtn">⬇️ Xuất lịch sử (JSON)</button>
+      <button id="exportCsvBtn">⬇️ Xuất CSV</button>
       <button id="importBtn">⬆️ Nhập lịch sử</button>
       <input type="file" id="importFile" accept=".json,application/json" style="display:none;">
       <button id="clearHistoryBtn" style="margin-left:auto;">🗑️ Xóa hết</button>
@@ -93,9 +113,11 @@
       </label>
     </div>
     <p class="hint" id="practiceHint"></p>
-    <div class="stats" style="grid-template-columns: repeat(3, 1fr);">
+    <div class="stats" style="grid-template-columns: repeat(4, 1fr);">
       <div class="stat"><b id="pStatCount">0</b><span>Số lần</span></div>
       <div class="stat"><b id="pStatBest">—</b><span>Tốt nhất</span></div>
+      <div class="stat"><b id="pStatAo5">—</b><span>TB 5</span></div>
+      <div class="stat"><b id="pStatAo12">—</b><span>TB 12</span></div>
       <div class="stat"><b id="pStatMean">—</b><span>TB chung</span></div>
     </div>
     <div id="practiceList" style="margin-top:10px;"></div>
@@ -108,6 +130,7 @@
     — Scramble sinh ngẫu nhiên, không lặp cùng 1 mặt 2 lần liên tiếp.<br>
     — Lịch sử lưu trong <b>localStorage</b> của trình duyệt trên máy này nên mở lại vẫn còn, nhưng không đồng bộ sang máy khác — muốn mang sang máy khác thì dùng nút Xuất / Nhập JSON.<br>
     — Bấm giữ dùng <b>touchstart / touchend</b> (điện thoại) + <b>mousedown / mouseup</b> (máy tính) + <b>setTimeout 500ms</b>: giữ đủ lâu chữ mới xanh (sẵn sàng), thả ra mới chạy; thả sớm thì hủy. Chặn menu giữ lâu của trình duyệt bằng <b>touch-action: none</b> và <b>contextmenu</b>.<br>
+    — Bản đầy đủ thêm khối 5×5 (scramble 60 nước), xuất CSV mở được bằng Excel, và ô TB 12 cho tab luyện tập; lượt luyện tập đã có sẵn nút +2/DNF như lịch sử giải.<br>    — Màu sắc theo <b>Brand Kit A</b>: nền Xanh đêm #0B1220, nhấn Cyan sóng #22D3EE, tốt Mint #34D399, cảnh báo Hổ phách #FBBF24, xấu Hồng đỏ #FB7185; chữ Trắng giấy #F8FAFC, chữ phụ Xám khói #94A3B8; font Be Vietnam Pro + Noto Sans.<br>
     — Phím tắt: giữ <b>Space</b> 0.5 giây rồi thả ra để bắt đầu, chạm để dừng, <b>N</b> lấy scramble mới.</p>
   </div>
 </div>
@@ -321,6 +344,8 @@ function renderPractice() {
   var list = practiceSolves.filter(function (s) { return s.method === method && s.step === step; });
   $('pStatCount').textContent = list.length;
   $('pStatBest').textContent = fmtTime(bestTime(list));
+  $('pStatAo5').textContent = fmtTime(calcAo(list, 5));
+  $('pStatAo12').textContent = fmtTime(calcAo(list, 12));
   $('pStatMean').textContent = fmtTime(meanTime(list));
   $('practiceHint').textContent = 'Đang luyện: ' + method + ' — ' + step + '. Bấm giờ như bình thường, lần giải sẽ lưu vào đúng bước này.';
   $('practiceList').innerHTML = list.slice().reverse().map(function (s) { return rowHtml(s, 'p'); }).join('')
@@ -352,9 +377,9 @@ function onListClick(e) {
   save(key, arr);
   if (kind === 'p') renderPractice(); else renderHistory();
 }
-function download(name, text) {
+function download(name, text, type) {
   var a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.href = URL.createObjectURL(new Blob([text], { type: type || 'application/json' }));
   a.download = name; a.click();
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
 }
@@ -425,6 +450,15 @@ function init() {
   });
   $('exportBtn').addEventListener('click', function () {
     download('rubik-lich-su.json', JSON.stringify({ solves: solves, practice: practiceSolves }, null, 2));
+  });
+  $('exportCsvBtn').addEventListener('click', function () {
+    var lines = ['Thoi gian (giay),Khoi,Scramble,Phat,Ngay'];
+    solves.forEach(function (s) {
+      var t = s.penalty === 'DNF' ? 'DNF' : (effTime(s) / 1000).toFixed(2);
+      var sc = '"' + (s.scramble || '').replace(/"/g, '""') + '"';
+      lines.push([t, s.cube || '', sc, s.penalty || '', (s.date || '').slice(0, 10)].join(','));
+    });
+    download('rubik-lich-su.csv', '\uFEFF' + lines.join('\n'), 'text/csv');
   });
   $('importBtn').addEventListener('click', function () { $('importFile').click(); });
   $('importFile').addEventListener('change', function (e) {
