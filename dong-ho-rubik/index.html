@@ -111,6 +111,18 @@ details summary{display:flex;align-items:center;min-height:44px;margin-top:6px;c
 #scanTxt{margin:10px 0;font-size:14px}
 .link{min-height:44px;padding:0;border:0;background:none;color:var(--blue);text-decoration:underline;font:600 14px "Be Vietnam Pro",sans-serif}
 .mini{min-height:40px;font-size:13px;margin:4px 0 8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 6px}.seg button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#sModeNote{margin:0 0 10px;font-size:13.5px}
+.hold{margin:8px 0;padding:10px 12px;border:1.5px solid var(--blue);border-radius:12px;font-size:14px}
+#solMoves.grouped{display:block}
+.stg{padding:12px 0;border-top:1px solid var(--line)}.stg.fin{opacity:.45}.stg.cur{border-top:2px solid var(--blue)}
+.stg-h{display:flex;justify-content:space-between;gap:8px}.stg p{margin:4px 0 8px;font-size:13.5px}
+.mvs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.road{margin:0 0 14px}.road summary{display:flex;align-items:center;min-height:44px;font:700 16px "Be Vietnam Pro",sans-serif;cursor:pointer;color:var(--ink)}
+.lv{padding:12px 0;border-top:1px solid var(--line)}.lv.cur{border-top:2px solid var(--blue)}.lv.done{opacity:.55}
+.lv-h{display:flex;justify-content:space-between;gap:8px}.lv p{margin:4px 0;font-size:14px}.lv ul{margin:4px 0 8px;padding-left:20px;font-size:14px;color:var(--mute)}
+.lv-b{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.goNote{margin:0 0 8px;padding:8px 12px;border-radius:10px;background:var(--stage);font-size:14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -151,7 +163,10 @@ details summary{display:flex;align-items:center;min-height:44px;margin-top:6px;c
     </div>
   </section>
   <section id="pPrac" hidden>
+    <details class="road" id="road" open><summary>Lộ trình học</summary><div id="roadBody"></div></details>
+    <p id="goNote" class="goNote" hidden></p>
     <div id="picker"><div class="chips" id="mChips"></div><div class="chips" id="sChips"></div></div>
+    <label class="chk" id="emphRow"><input type="checkbox" id="emph"> Nhấn mạnh mặt cần chú ý</label>
     <div id="stepInfo"></div>
     <details class="note"><summary>Cách đọc ký hiệu nước đi</summary><ul>
       <li><b>U, D, L, R, F, B</b>: xoay mặt trên, dưới, trái, phải, trước, sau 90° theo chiều kim đồng hồ khi nhìn thẳng vào mặt đó.</li>
@@ -161,7 +176,7 @@ details summary{display:flex;align-items:center;min-height:44px;margin-top:6px;c
       <li><b>(R U R')×3</b>: làm nhóm trong ngoặc 3 lần liên tiếp.</li>
       <li><b>w</b> (wide): xoay 2 lớp cùng lúc, chỉ dùng cho khối 4×4 và 5×5.</li>
       <li><b>Quy ước màu quốc tế:</b> trên trắng, dưới vàng, trước xanh lá, sau xanh dương, phải đỏ, trái cam. Tab Thi đấu và tab Giải dùng hướng cầm chuẩn WCA: trắng trên, xanh lá trước.</li>
-      <li>Tab Luyện tập dùng cách cầm phổ biến khi giải (người mới và CFOP): tầng 1 trắng ở dưới, vàng ở trên, xanh lá hướng về phía bạn, nên khối trên màn hình đã lật cho khớp. Mặt được tô sáng là mặt cần chú ý, các mặt khác làm mờ.</li>
+      <li>Tab Luyện tập dùng cách cầm phổ biến khi giải (người mới và CFOP): tầng 1 trắng ở dưới, vàng ở trên, xanh lá hướng về phía bạn, nên khối trên màn hình đã lật cho khớp. Mặt cần chú ý được tô sáng và viền đậm hơn, các mặt khác chỉ nhạt đi nhẹ. Bạn có thể tắt bằng ô "Nhấn mạnh mặt cần chú ý" (bước PLL mặc định tắt).</li>
     </ul></details>
     <div id="slotPrac"></div>
     <div id="guideCases"></div>
@@ -173,10 +188,13 @@ details summary{display:flex;align-items:center;min-height:44px;margin-top:6px;c
     <div id="palette"></div>
     <div id="net"></div>
     <p id="sMsg" class="mute"></p>
+    <div class="seg" id="sMode" role="group" aria-label="Cách giải"><button class="on" data-m="fast">Giải nhanh</button><button data-m="lbl">Giải 7 bước</button></div>
+    <p id="sModeNote" class="mute"></p>
     <button id="sSolve" class="pri wide">Giải khối</button>
     <div id="sSlotView" hidden></div>
     <div id="sol" hidden>
       <div class="row2"><b id="solInfo"></b></div>
+      <p id="solHold" class="hold" hidden></p>
       <div id="solMoves"></div>
       <p id="moveHelp"></p>
       <div class="s-tools3"><button id="solPrev">Lùi</button><button id="solPlay" class="pri">Tự chạy</button><button id="solNext">Tiếp</button></div>
@@ -319,10 +337,126 @@ return{toFacelets:toFacelets,randomState:randomState,solve:solve,check:check,bui
 })();
 
 
+var LBL=(function(){
+var NI={};KS.NAMES.forEach(function(n,i){NI[n]=i});
+function ap(c,alg){if(!alg)return c;alg.split(' ').forEach(function(m){c=KS.mul(c,KS.MV[NI[m]])});return c}
+function inv1(m){return m.length>1?(m[1]==='2'?m:m[0]):m+"'"}
+function invAlg(a){return a.split(' ').reverse().map(inv1).join(' ')}
+function simp(moves){var out=[];moves.forEach(function(m){var f=m[0],q=m[1]==='2'?2:(m[1]==="'"?3:1);
+  if(out.length&&out[out.length-1][0]===f){var p=out.pop(),pq=(p[0]===f?p[1]:0);q=(pq+q)%4;if(q)out.push([f,q])}else out.push([f,q])});
+  return out.map(function(x){return x[0]+(x[1]===2?'2':(x[1]===3?"'":''))})}
+function at(c,i){return c.cp.indexOf(i)}
+// ---- bảng chữ thập (4 cạnh trắng DR,DF,DL,DB)
+var T1=null,EM=[],EO=[];
+function build1(){
+  if(T1)return;
+  for(var m=0;m<18;m++){EM[m]=[];EO[m]=[];var M=KS.MV[m];for(var p=0;p<12;p++){var j=M.ep.indexOf(p);EM[m][p]=j;EO[m][p]=M.eo[j]}}
+  T1=new Uint8Array(331776).fill(255);
+  var goal=((8*24+10)*24+12)*24+14,q=[goal],h=0;T1[goal]=0;
+  while(h<q.length){var s=q[h++],e=[(s/13824)|0,((s/576)|0)%24,((s/24)|0)%24,s%24],d=T1[s];
+    for(var m2=0;m2<18;m2++){var n=0;for(var k=0;k<4;k++){var pos=e[k]>>1,o=e[k]&1,j=EM[m2][pos];n=n*24+j*2+((o+EO[m2][pos])&1)}
+      if(T1[n]===255){T1[n]=d+1;q.push(n)}}}
+}
+function crossCode(c){var n=0;[4,5,6,7].forEach(function(id){var p=c.ep.indexOf(id);n=n*24+p*2+c.eo[p]});return n}
+function stage1(c){
+  build1();var moves=[],code=crossCode(c);
+  while(T1[code]>0){var d=T1[code],found=false;
+    for(var m=0;m<18&&!found;m++){var e=[(code/13824)|0,((code/576)|0)%24,((code/24)|0)%24,code%24],n=0;
+      for(var k=0;k<4;k++){var pos=e[k]>>1,o=e[k]&1,j=EM[m][pos];n=n*24+j*2+((o+EO[m][pos])&1)}
+      if(T1[n]===d-1){moves.push(KS.NAMES[m]);c=KS.mul(c,KS.MV[m]);code=n;found=true}}
+    if(!found)throw 'cross'}
+  return{c:c,moves:moves}}
+// ---- tầng 1: góc
+var SLOT={4:"R U R' U'",5:"F U F' U'",6:"L U L' U'",7:"B U B' U'"};
+function uTurns(k){k=((k%4)+4)%4;return k===0?[]:(k===1?['U']:(k===2?['U2']:["U'"]))}
+function stage2(c){
+  var mv=[];function run(a){a.split(' ').forEach(function(m){mv.push(m)});c=ap(c,a)}
+  function turn(k){uTurns(k).forEach(function(m){mv.push(m);c=ap(c,m)})}
+  for(var id=4;id<8;id++){
+    var pos=at(c,id);if(pos===id&&c.co[pos]===0)continue;
+    if(pos>=4)run(SLOT[pos]);
+    pos=at(c,id);turn(id-4-pos);
+    for(var r=0;r<7;r++){pos=at(c,id);if(pos===id&&c.co[pos]===0)break;run(SLOT[id])}
+    if(!(at(c,id)===id&&c.co[id]===0))throw 'corner'}
+  return{c:c,moves:mv}}
+// ---- tầng 2: cạnh
+var RN={F:'R',R:'B',B:'L',L:'F'},LN={F:'L',L:'B',B:'R',R:'F'},OPP={F:'B',B:'F',R:'L',L:'R'},SIDE=['R','F','L','B'];
+var EC=['UR','UF','UL','UB','DR','DF','DL','DB','FR','FL','BL','BR'];
+function conj(alg,S){var map={U:'U',D:'D',F:S,R:RN[S],B:OPP[S],L:LN[S]};return alg.split(' ').map(function(m){return map[m[0]]+m.slice(1)}).join(' ')}
+var INR="U R U' R' U' F' U F",INL="U' L' U L U F U' F'";
+function stage3(c){
+  var mv=[];function run(a){a.split(' ').forEach(function(m){mv.push(m)});c=ap(c,a)}
+  for(var it=0;it<20;it++){
+    var done=true,k;for(k=8;k<12;k++)if(c.ep[k]!==k||c.eo[k]!==0)done=false;if(done)break;
+    var top=-1;for(k=0;k<4;k++)if(c.ep[k]>=8){top=k;break}
+    if(top>=0){
+      var e=c.ep[top],o=c.eo[top],col=EC[e],topC=col[o],sideC=col[1-o],j=SIDE.indexOf(sideC);
+      uTurns(j-top).forEach(function(m){mv.push(m);c=ap(c,m)});
+      run(topC===RN[sideC]?conj(INR,sideC):conj(INL,sideC));
+    }else{
+      var bad=-1;for(k=8;k<12;k++)if(c.ep[k]!==k||c.eo[k]!==0){bad=k;break}
+      var S={8:'F',9:'L',10:'B',11:'R'}[bad];run(conj(INR,S))}}
+  for(k=8;k<12;k++)if(c.ep[k]!==k||c.eo[k]!==0)throw 'edge2';
+  return{c:c,moves:mv}}
+// ---- tầng cuối
+var A1="F R U R' U' F'",A2="F U R U' R' F'";
+function stage4(c){
+  var mv=[];function run(a){a.split(' ').forEach(function(m){mv.push(m)});c=ap(c,a)}
+  function pat(){var s=[];for(var i=0;i<4;i++)if(c.eo[i]===0)s.push(i);return s.join('')}
+  if(pat()==='0123')return{c:c,moves:mv};
+  if(pat()==='')run(A1+' U2 '+A2);
+  else{for(var k=0;k<4;k++){var p=pat();if(p==='23'){run(A2);break}if(p==='02'){run(A1);break}mv.push('U');c=ap(c,'U')}}
+  if(pat()!=='0123')throw 'cross2';
+  return{c:c,moves:mv}}
+function macroSearch(c,macros,goal,maxD){
+  var path=[];
+  function go(cc,d,last){if(goal(cc))return true;if(d===0)return false;
+    for(var i=0;i<macros.length;i++){var m=macros[i];if(last>=0&&m.u&&macros[last].u)continue;
+      path.push(m.a);if(go(ap(cc,m.a),d-1,i))return true;path.pop()}return false}
+  for(var d=0;d<=maxD;d++){path=[];if(go(c,d,-1))return path}
+  return null}
+var SU="R U R' U R U2 R' U",C3="U R U' L' U R' U' L";
+var UM=[{a:'U',u:1},{a:"U'",u:1},{a:'U2',u:1}];
+function stage5(c){
+  var p=macroSearch(c,UM.concat([{a:SU}]),function(x){for(var i=0;i<4;i++)if(x.ep[i]!==i)return false;return true},7);
+  if(!p)throw 'edges';var mv=[];p.forEach(function(a){a.split(' ').forEach(function(m){mv.push(m)});c=ap(c,a)});return{c:c,moves:mv}}
+function stage6(c){
+  var p=macroSearch(c,UM.concat([{a:C3}]),function(x){for(var i=0;i<4;i++)if(x.cp[i]!==i||x.ep[i]!==i)return false;return true},7);
+  if(!p)throw 'corners';var mv=[];p.forEach(function(a){a.split(' ').forEach(function(m){mv.push(m)});c=ap(c,a)});return{c:c,moves:mv}}
+function isSolved(c){for(var i=0;i<8;i++)if(c.cp[i]!==i||c.co[i]!==0)return false;for(i=0;i<12;i++)if(c.ep[i]!==i||c.eo[i]!==0)return false;return true}
+function stage7(c){
+  var mv=[],M="R' D' R D";
+  for(var i=0;i<4;i++){
+    for(var r=0;r<12&&!(c.cp[0]<4&&c.co[0]===0);r++){M.split(' ').forEach(function(m){mv.push(m)});c=ap(c,M)}
+    if(!(c.cp[0]<4&&c.co[0]===0))throw 'twist';
+    mv.push('U');c=ap(c,'U')}
+  if(!isSolved(c))throw 'final';
+  return{c:c,moves:mv}}
+var STAGES=[stage1,stage2,stage3,stage4,stage5,stage6,stage7];
+function solve(c){var out=[];
+  for(var i=0;i<7;i++){var r=STAGES[i](c);c=r.c;out.push({id:i+1,moves:simp(r.moves)})}
+  return out}
+return{solve:solve,isSolved:isSolved,apply:ap};
+})();
+
+
+var LBLX=(function(){
+  var FLP=[],IDX={},LM={U:'D',D:'U',R:'L',L:'R',F:'F',B:'B'};
+  function fl(f,r,c){switch(f){case 'U':return[c-1,1,r-1,0,1,0];case 'R':return[1,1-r,1-c,1,0,0];case 'F':return[c-1,1-r,1,0,0,1];case 'D':return[c-1,-1,1-r,0,-1,0];case 'L':return[-1,1-r,c-1,-1,0,0];default:return[1-c,1-r,-1,0,0,-1]}}
+  'URFDLB'.split('').forEach(function(f){for(var r=0;r<3;r++)for(var c=0;c<3;c++)FLP.push(fl(f,r,c))});
+  FLP.forEach(function(x,i){IDX[x.join()]=i});
+  function flipZ2(s){var o=[];for(var i=0;i<54;i++){var x=FLP[i];o[IDX[[-x[0],-x[1],x[2],-x[3],-x[4],x[5]].join()]]=LM[s[i]]}return o.join('')}
+  function solve(s){
+    var err=KS.check(s);if(err)return{error:err};
+    try{var c=KS.fromFacelets(flipZ2(s)),st=LBL.solve(c);return{stages:st}}catch(e){return{error:'fail'}}
+  }
+  return{flipZ2:flipZ2,solve:solve};
+})();
+
 var EXAMPLE={"Cơ bản|Chữ thập trắng": "R' U F2 D' B L2 U' R F D B2 U L' F' R2 D'", "Cơ bản|Góc tầng 1": "F D L' R F2 B' F' R' F2 D' U2 F2 B' F L' U L D' B' L", "Cơ bản|Cạnh tầng 2": "U' F L2 U L R2 L2 U B F2 B' R D' F U' B' D2 R' U B2", "Cơ bản|Chữ thập vàng": "R2 D' L2 B2 L' U' B' U' R B2 D' F' B2 F R' U' L2 B' D' B2", "Cơ bản|Hoán vị cạnh": "R2 B2 L U' R2 F' B R F2 B U2 R' U' D2 B F2 R D2 R' D2", "Cơ bản|Hoán vị góc": "F2 L' D2 B2 L' B F' B' D R U F B2 U F L2 R2 U' B2 F", "Cơ bản|Lật góc": "L2 F2 R' L2 B2 L' F2 B2 U2 R U2 D2 R' B' U2 F2 D' L' R F'", "CFOP|Cross": "U' D R' D R' U' F' U2 L R2 L B2 D' B F2 L' B2 R' F2 R'", "CFOP|F2L": "F2 R2 B D L2 U2 F' D F R F' U' L2 D F D' R' D' L F2", "CFOP|OLL": "U' D F D B2 F' B' D' F L D' B F2 B R L' D R2 F L", "CFOP|PLL": "F U' R2 B' D F D F2 R U' F' R D R B D2 F2 U D R'", "Roux|First Block": "U L' R D' B R2 L2 R' U2 R D2 F B' D' F' D' U R L' U2", "Roux|Second Block": "U2 L' D2 B2 R2 D L2 F2 L' R2 F' B' D L2 F2 B2 R' B' U2 B'", "Roux|CMLL": "L F B2 L F' L' U2 R F U' L2 F' L' R B2 L' D' B2 D B2", "Roux|LSE": "D' U' R L2 F' U' B2 L' D2 B R' F2 U' D' R D L D2 U D2", "ZZ|EOLine": "R F' U' F' D2 R2 U2 R' L' R2 B U R D' F' D2 R F' R' B2", "ZZ|F2L": "U2 F2 U D2 R D B' F' R' D2 U' L' D U2 B U' B' R' U' L2", "Petrus|Khối 2x2x2": "F' U D2 U F' U2 B2 F2 R2 D' L2 R' D2 B' F2 R' U' F' L' F'", "Petrus|Khối 2x2x3": "B' R L U' R2 D' F L U' F2 R F R2 L D2 U2 R' L B2 R2", "Petrus|Định hướng cạnh": "D L' B' R2 U B2 D R' L F' R2 B2 D2 U' D L' R L' U2 R2", "Petrus|Hoàn thiện tầng cuối": "B2 F B U' R2 B2 D' R F' R' B' L2 B F' R2 U D2 R F R2", "ZZ|OLL": "B R2 L' U' R' B' D F L' B U' B2 D R D L U' L B2 D", "ZZ|PLL": "B R2 L' U' R' B' D F L' B U' B2 D R D L U' L B2 D", "CFOP|OLL cạnh": "U' D F D B2 F' B' D' F L D' B F2 B R L' D R2 F L", "CFOP|OLL góc": "U' D F D B2 F' B' D' F L D' B F2 B R L' D R2 F L", "CFOP|PLL góc": "F U' R2 B' D F D F2 R U' F' R D R B D2 F2 U D R'", "CFOP|PLL cạnh": "F U' R2 B' D F D F2 R U' F' R D R B D2 F2 U D R'"};
 // ===== 3D =====
 var spin={x:0,y:0},lastSpin={x:0,y:0},grab=false,has3d=!!window.THREE,scene,camera,renderer,root,cubies=[],N=3,cur=null,queue=[];
-var STK=null,STKD={};
+var STK=null,STKD={},STKF={};
 function stickerMats(){
   if(STK)return STK;STK={};
   Object.keys(COL).forEach(function(k){
@@ -330,7 +464,10 @@ function stickerMats(){
     function rr(){g.beginPath();g.moveTo(58,6);g.arcTo(250,6,250,250,52);g.arcTo(250,250,6,250,52);g.arcTo(6,250,6,6,52);g.arcTo(6,6,250,6,52);g.closePath()}
     rr();g.fillStyle=c;g.fill();
     var t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;
-    STK[k]=new THREE.MeshLambertMaterial({map:t,transparent:true,alphaTest:.4});STKD[k]=new THREE.MeshLambertMaterial({map:t,transparent:true,opacity:.28,alphaTest:.05});
+    STK[k]=new THREE.MeshLambertMaterial({map:t,transparent:true,alphaTest:.4});STKD[k]=new THREE.MeshLambertMaterial({map:t,transparent:true,opacity:.7,alphaTest:.05});
+    var cv2=document.createElement('canvas');cv2.width=cv2.height=256;var g2=cv2.getContext('2d');g2.drawImage(cv,0,0);g2.lineWidth=16;g2.strokeStyle='rgba(0,0,0,.4)';g2.beginPath();g2.moveTo(58,14);g2.arcTo(242,14,242,242,46);g2.arcTo(242,242,14,242,46);g2.arcTo(14,242,14,14,46);g2.arcTo(14,14,242,14,46);g2.closePath();g2.stroke();
+    var tF=new THREE.CanvasTexture(cv2);tF.encoding=THREE.sRGBEncoding;tF.anisotropy=8;
+    STKF[k]=new THREE.MeshLambertMaterial({map:tF,transparent:true,alphaTest:.4,emissive:0x1a1a1a});
   });
   return STK;
 }
@@ -433,7 +570,7 @@ var GUIDE={
 ['Góc tầng 1','Đưa 4 góc trắng xuống tầng 1, mỗi góc khớp đủ 3 màu với 3 tâm xung quanh.',[['Khe phải, lặp 1 lần',rp(SX,1),'Dùng cho khe trước-phải.'],['Khe phải, lặp 3 lần',rp(SX,3),'Dùng cho khe trước-phải.'],['Khe phải, lặp 5 lần',rp(SX,5),'Dùng cho khe trước-phải.'],['Khe trái, lặp 1 lần',rp(SL,1),'Đối xứng với khe phải, dùng cho khe trước-trái.'],['Khe trái, lặp 3 lần',rp(SL,3),'Đối xứng với khe phải, dùng cho khe trước-trái.']],'Tìm góc trắng ở tầng trên, xoay mặt trên để nó nằm ngay trên chỗ cần xuống (trước-phải), rồi lặp công thức đến khi góc trắng xuống đúng chỗ, tối đa 5 lần.'],
 ['Cạnh tầng 2','Đưa 4 cạnh tầng giữa về đúng chỗ mà không phá tầng 1.',[['Chèn sang phải',`U R U' R' U' F' U F`,'Màu trên của cạnh trùng màu tâm bên phải.'],['Chèn sang trái',`U' L' U L U F U' F'`,'Màu trên của cạnh trùng màu tâm bên trái.']],'Tìm cạnh không có màu vàng ở tầng trên, xoay mặt trên để màu phía trước của cạnh trùng màu tâm trước, rồi chèn sang phải hoặc sang trái.'],
 ['Chữ thập vàng','Tạo dấu cộng vàng trên mặt trên. Chỉ quan tâm các cạnh vàng, kệ các góc.',E_OLL,'Từ chấm làm công thức 3 lần, từ chữ L hoặc đường thẳng làm 1 lần. Xoay mặt trên cho các cạnh vàng nằm đúng hướng rồi mới làm.'],
-['Hoán vị cạnh','Đổi chỗ các cạnh vàng để mỗi cạnh khớp màu tâm bên cạnh.',E_PLL.slice(0,2),'Xoay mặt trên để tìm một cạnh đã đúng chỗ và đặt nó ở phía sau, rồi làm công thức. Chưa đúng thì làm lại.'],
+['Hoán vị cạnh','Đổi chỗ các cạnh vàng để mỗi cạnh khớp màu tâm bên cạnh.',E_PLL.slice(0,2).concat([['Đổi 2 cạnh (Sune + U)',`R U R' U R U2 R' U`,'Dùng khi cần đổi chỗ 2 cạnh. Công thức làm xáo các góc tạm thời, các bước sau sẽ sửa.']]),'Xoay mặt trên để tìm một cạnh đã đúng chỗ và đặt nó ở phía sau, rồi làm công thức. Chưa đúng thì làm lại.'],
 ['Hoán vị góc','Đổi chỗ các góc vàng để mỗi góc nằm đúng vị trí (chưa cần đúng hướng).',[C_SW],'Tìm một góc đã đúng vị trí và đặt nó ở phía trước bên phải rồi làm công thức. Chưa có góc nào đúng thì làm một lần ở bất kỳ chỗ nào rồi tìm lại.'],
 ['Lật góc','Xoay các góc vàng để mặt vàng hướng hết lên trên.',[['Cần lặp 2 lần',rp(`R' D' R D`,2)],['Cần lặp 4 lần',rp(`R' D' R D`,4)]],'Giữ nguyên khối trong tay, làm công thức cho một góc rồi xoay mặt trên sang góc tiếp theo. Khối bị loạn tạm thời là bình thường, cuối cùng sẽ tự về.']
 ],
@@ -467,17 +604,19 @@ var GUIDE={
 ]};
 var ALGS={};Object.keys(GUIDE).forEach(function(g){GUIDE[g].forEach(function(s){if(s[2].length)ALGS[g+'|'+s[0]]=s[2]})});
 var LLRE=/Chữ thập vàng|Hoán vị|Lật góc|OLL|PLL|CMLL|LSE|Hoàn thiện/,FLIPK={y1:'y-1','y-1':'y1',x1:'x-1','x-1':'x1',z1:'z1','z-1':'z-1'},look={flip:false,focus:null};
+var emphMap=load('rubik3dEmph',{});
+function emphOn(k){return k in emphMap?emphMap[k]:!/PLL/.test(k)}
 function focusFor(k){return /Góc tầng 1|Chữ thập trắng|\|Cross/.test(k)?'D':(LLRE.test(k)?'U':null)}
-function setLook(){look.flip=mode==='prac';look.focus=mode==='prac'?focusFor(sess):null}
+function setLook(){look.flip=mode==='prac'||(mode==='solve'&&solFlip);look.focus=mode==='prac'&&emphOn(sess)?focusFor(sess):null}
 function applyLook(){
   if(!has3d||!root)return;
   try{
     var M=stickerMats(),q=new THREE.Vector3();
     cubies.forEach(function(c){c.children.forEach(function(st){
       var k=st.userData.k;if(!k)return;
-      var kk=look.flip?FLIPK[k]:k,dim=false;
-      if(look.focus){q.set(0,0,0);q[k[0]]=+k.slice(1);q.applyQuaternion(c.quaternion);dim=look.focus==='U'?q.y<.5:q.y>-.5}
-      st.material=(dim?STKD:M)[kk];
+      var kk=look.flip?FLIPK[k]:k,set=M;
+      if(look.focus){q.set(0,0,0);q[k[0]]=+k.slice(1);q.applyQuaternion(c.quaternion);set=(look.focus==='U'?q.y>.5:q.y<-.5)?STKF:STKD}
+      st.material=set[kk];
     })});
   }catch(e){}
 }
@@ -520,7 +659,7 @@ function renderPicker(){
   Object.keys(METHODS).forEach(function(k){h+='<button class="chip'+(k===m?' on':'')+'" data-m="'+k+'">'+k+'</button>'});
   $('mChips').innerHTML=h;h='';
   METHODS[m].forEach(function(k,i){h+='<button class="chip'+(k===s?' on':'')+'" data-s="'+k+'">'+(m==='Cơ bản'?(i+1)+'. ':'')+k+'</button>'});
-  $('sChips').innerHTML=h;
+  $('sChips').innerHTML=h;$('emph').checked=emphOn(pracSess);$('emphRow').hidden=!focusFor(pracSess);
   var g=(GUIDE[m]||[]).filter(function(x){return x[0]===s})[0],has=!!ALGS[pracSess];
   $('stepInfo').innerHTML=g?'<p><b>Mục tiêu.</b> '+esc(g[1])+'</p>'+(g[3]?'<p><b>Mẹo.</b> '+esc(g[3])+'</p>':'')
     +'<p class="mute">'+(has?'Khối chỉ được xáo đúng tình huống cần luyện. Cách luyện: nhìn khối, tự nghĩ cách giải, bí thì bấm "Xem công thức", rồi bấm giờ làm lại cho nhanh.':'Bước này dùng scramble đầy đủ, bạn tự giải phần của bước rồi bấm dừng. Cầm khối giống hình: vàng trên, xanh lá hướng về bạn.')+'</p>':'<p>Chưa có hướng dẫn cho bước này.</p>';
@@ -544,7 +683,7 @@ function setMode(m,boot){
 }
 
 // ===== Giải khối =====
-var sf=[],sol=[],solI=0,solT=null,palC='U',CEN={4:'U',13:'R',22:'F',31:'D',40:'L',49:'B'},
+var solMode='fast',stageInfo=[],solFlip=false,sf=[],sol=[],solI=0,solT=null,palC='U',CEN={4:'U',13:'R',22:'F',31:'D',40:'L',49:'B'},
 HEX={U:'#ffffff',R:'#b71234',F:'#009b48',D:'#ffd500',L:'#ff5800',B:'#0046ad'},
 CN={U:'trắng',R:'đỏ',F:'xanh lá',D:'vàng',L:'cam',B:'xanh dương'},
 FO={U:[0,3,0],L:[3,0,36],F:[3,3,18],R:[3,6,9],B:[3,9,45],D:[6,3,27]},
@@ -570,21 +709,39 @@ function solErr(e,s){
   if(e==='count'){var cnt={};s.split('').forEach(function(c){cnt[c]=(cnt[c]||0)+1});return 'Mỗi màu phải có đúng 9 ô. Đang lệch: '+Object.keys(CN).filter(function(c){return cnt[c]!==9}).map(function(c){return CN[c]+' '+(cnt[c]||0)+' ô'}).join(', ')+'. Hãy sửa các ô tô nhầm.'}
   return {piece:'Có tổ hợp màu không tồn tại trên khối thật, ví dụ một góc có hai ô cùng màu. Kiểm tra các ô quanh góc và cạnh nghi ngờ, và chắc chắn bạn cầm đúng hướng: trắng trên, xanh lá hướng về bạn.',twist:'Có một góc bị xoay sai. Kiểm tra lại màu các góc.',flip:'Có một cạnh bị lật sai. Kiểm tra lại màu các cạnh.',parity:'Có hai khối bị đổi chỗ, thường do tô nhầm hai ô gần nhau. Hãy kiểm tra lại.',fail:'Không tìm được lời giải, hãy kiểm tra lại màu các ô.'}[e]||'Có lỗi, hãy kiểm tra lại màu các ô.'}
 function moveText(m){var f={U:'trên',D:'dưới',L:'trái',R:'phải',F:'trước',B:'sau'}[m[0]];return 'Xoay mặt '+f+(m[1]==='2'?' 180° (hai lần, hướng nào cũng được)':(m[1]==="'"?' 90° ngược chiều kim đồng hồ':' 90° theo chiều kim đồng hồ'))+', khi nhìn thẳng vào mặt '+f+'.'}
+var STG={1:['Chữ thập trắng','Đưa 4 cạnh trắng xuống mặt dưới, mỗi cạnh khớp màu tâm bên cạnh.','Chữ thập là khung để xây tầng đầu tiên.'],2:['Góc tầng 1','Đưa 4 góc trắng vào đúng chỗ để hoàn thành tầng 1.','Xong tầng 1 thì mặt trắng và dải màu xung quanh đã đúng.'],3:['Cạnh tầng 2','Đưa 4 cạnh tầng giữa về đúng chỗ mà không phá tầng 1.','Xong hai tầng đầu, chỉ còn tầng cuối (mặt vàng).'],4:['Chữ thập vàng','Tạo dấu cộng vàng trên mặt trên, các góc chưa cần đúng.','Có chữ thập vàng thì các bước sau mới dễ nhận ra cạnh cần đổi.'],5:['Hoán vị cạnh','Đổi chỗ các cạnh vàng để mỗi cạnh khớp màu tâm bên cạnh.','Sau bước này các cạnh tầng cuối đã đúng, chỉ còn các góc.'],6:['Hoán vị góc','Đưa 4 góc vàng về đúng vị trí, chưa cần đúng hướng.','Các góc đã nằm đúng chỗ nên bước cuối chỉ cần xoay chúng.'],7:['Lật góc','Xoay các góc vàng để mặt vàng hướng hết lên trên.','Đây là bước cuối: khối tạm thời loạn khi làm, nhưng sẽ về đúng sau nước cuối cùng.']},
+MODE_NOTE={fast:'Ra lời giải ngắn nhất (khoảng 20 nước) nhưng không có logic để học.',lbl:'Giải theo 7 bước của người mới. Dài hơn (khoảng 150 nước) nhưng mỗi bước đều có mục tiêu, và bạn học được cách giải.'};
+function goStep(k){
+  pracSess=k;save('rubik3dSess',k);var r=$('road');if(r)r.open=false;
+  if(mode==='prac'){sess=k;setLook();renderPicker();newScramble();render()}else setMode('prac');
+  var q=k.split('|'),n=$('goNote');n.textContent='Đã chọn bước "'+q[1]+'" ('+q[0]+'). Nhìn khối bên dưới, tự giải rồi bấm giờ.';n.hidden=false;
+  setTimeout(function(){var el=$('goNote');if(el&&el.scrollIntoView)el.scrollIntoView({block:'start'})},40);
+}
+function chip(i){return '<span class="mv'+(i<solI?' done':(i===solI?' now':''))+'">'+sol[i]+'</span>'}
 function renderSol(){
-  $('solMoves').innerHTML=sol.map(function(m,i){return '<span class="mv'+(i<solI?' done':(i===solI?' now':''))+'">'+m+'</span>'}).join('');
+  var h='',cur=null,i;
+  if(stageInfo.length){
+    stageInfo.forEach(function(st){var d=STG[st.id],on=st.n>0&&solI>=st.from&&solI<st.from+st.n;if(on)cur=st;
+      h+='<div class="stg'+(solI>=st.from+st.n?' fin':'')+(on?' cur':'')+'"><div class="stg-h"><b>Bước '+st.id+': '+d[0]+'</b><span class="mute">'+(st.n?st.n+' nước':'đã xong sẵn')+'</span></div><p class="mute">'+d[1]+' '+d[2]+'</p>';
+      if(st.n){h+='<div class="mvs">';for(i=st.from;i<st.from+st.n;i++)h+=chip(i);h+='</div>'}
+      h+='<button class="link" data-s="Cơ bản|'+d[0]+'">Luyện bước này ở tab Luyện tập</button></div>'});
+  }else{for(i=0;i<sol.length;i++)h+=chip(i)}
+  $('solMoves').innerHTML=h;$('solMoves').className=stageInfo.length?'grouped':'';
   $('solInfo').textContent=solI<sol.length?'Nước '+(solI+1)+' trên '+sol.length:'Hoàn thành '+sol.length+' nước';
-  $('moveHelp').textContent=solI<sol.length?moveText(sol[solI]):'Xong rồi! Khối đã được giải.';
+  $('moveHelp').textContent=solI<sol.length?(cur?'Bước '+cur.id+': '+STG[cur.id][0]+'. ':'')+moveText(sol[solI]):'Xong rồi! Khối đã được giải.';
   $('solPrev').disabled=solI===0;$('solNext').disabled=solI>=sol.length;
 }
 function solNext(){if(solI>=sol.length)return;move(sol[solI],false);solI++;renderSol()}
 function solPrev(){if(solI<=0)return;solI--;move(inv(sol[solI]),false);renderSol()}
 function solPause(){clearInterval(solT);solT=null;var b=$('solPlay');if(b)b.textContent='Tự chạy'}
 function solPlay(){if(solT){solPause();return}if(solI>=sol.length)return;$('solPlay').textContent='Dừng';solT=setInterval(function(){if(cur||queue.length)return;if(solI>=sol.length){solPause();return}solNext()},350)}
-function solReset(){solPause();sol=[];solI=0;$('sol').hidden=true;$('sSlotView').hidden=true}
+function solReset(){solPause();sol=[];solI=0;stageInfo=[];solFlip=false;$('sol').hidden=true;$('sSlotView').hidden=true}
 function showSol(){
-  $('sSlotView').hidden=false;$('sol').hidden=false;
+  if(!sol.length){$('sMsg').textContent='Khối này đã được giải sẵn, không cần xoay nước nào.';$('sol').hidden=true;$('sSlotView').hidden=true;return}
+  $('sSlotView').hidden=false;$('sol').hidden=false;setLook();
+  $('solHold').hidden=!solFlip;$('solHold').textContent='Lật khối nửa vòng: cầm mặt vàng ở trên, mặt xanh lá vẫn hướng về phía bạn (giống tab Luyện tập). Mọi nước đi bên dưới tính theo cách cầm này.';
   if(has3d&&root){resize();scramble=inv(sol.join(' '));applyScramble()}
-  renderSol();$('sMsg').textContent='Đã tìm thấy lời giải '+sol.length+' nước. Làm lần lượt từng nước, cầm khối như hình.';
+  renderSol();$('sMsg').textContent=(solFlip?'Lời giải 7 bước gồm ':'Đã tìm thấy lời giải ')+sol.length+' nước. Làm lần lượt từng nước, cầm khối như hình.';
 }
 function solveNow(){
   var miss=sf.filter(function(v){return !v}).length;
@@ -593,10 +750,12 @@ function solveNow(){
   if(err){$('sMsg').textContent=solErr(err,s);return}
   $('sMsg').textContent='Đang tính lời giải…';$('sSolve').disabled=true;
   setTimeout(function(){
-    var r;try{r=KS.solve(s)}catch(x){r={error:'fail'}}
+    var r;try{r=solMode==='lbl'?LBLX.solve(s):KS.solve(s)}catch(x){r={error:'fail'}}
     $('sSolve').disabled=false;
     if(r.error){$('sMsg').textContent=solErr(r.error,s);return}
-    sol=r.moves;solI=0;showSol();
+    stageInfo=[];solFlip=solMode==='lbl';
+    if(solMode==='lbl'){sol=[];r.stages.forEach(function(st){stageInfo.push({id:st.id,from:sol.length,n:st.moves.length});sol=sol.concat(st.moves)})}else sol=r.moves;
+    solI=0;showSol();
   },40);
 }
 function scanText(){$('scanTxt').textContent='Mặt '+(scan.i+1)+' trên 6: '+SCAN[scan.i][1]}
@@ -636,9 +795,26 @@ function initSolve(){
   $('sRand').onclick=function(){sf=KS.randomState(30).split('');solReset();renderNet();renderPal();$('sMsg').textContent='Đã tạo một khối xáo ngẫu nhiên. Bấm "Giải khối".'};
   $('sSolve').onclick=solveNow;$('sScan').onclick=scanStart;$('scanCancel').onclick=scanStop;$('scanShot').onclick=scanShot;
   $('solPrev').onclick=solPrev;$('solNext').onclick=solNext;$('solPlay').onclick=solPlay;
+  $('sModeNote').textContent=MODE_NOTE.fast;
+  $('sMode').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;solMode=b.getAttribute('data-m');
+    [].forEach.call($('sMode').children,function(x){x.classList.toggle('on',x===b)});$('sModeNote').textContent=MODE_NOTE[solMode];solReset()});
+  $('solMoves').addEventListener('click',function(e){var b=e.target.closest('button[data-s]');if(b)goStep(b.getAttribute('data-s'))});
   $('goLearn').onclick=function(){pracSess='Cơ bản|Chữ thập trắng';save('rubik3dSess',pracSess);setMode('prac')};
 }
 
+var ROAD=[
+{t:'Cấp 1: Người mới',time:'1 đến 2 tuần',goal:'Giải được khối bằng 7 bước, dưới 2 phút.',learn:['Đọc ký hiệu nước đi','Chữ thập trắng, góc tầng 1, cạnh tầng 2','Chữ thập vàng, hoán vị cạnh, hoán vị góc, lật góc'],go:'Cơ bản|Chữ thập trắng'},
+{t:'Cấp 2: Giải thạo',time:'2 đến 4 tuần',goal:'Dưới 60 giây.',learn:['Làm chữ thập gọn (khoảng 8 nước) và quan sát trước khi chạm khối','Ghép góc và cạnh tầng 1, 2 thành cặp (F2L)','Giảm các lần dừng để suy nghĩ'],go:'CFOP|Cross'},
+{t:'Cấp 3: CFOP hai bước',time:'1 đến 2 tháng',goal:'Dưới 30 giây.',learn:['OLL hai bước (khoảng 10 công thức)','PLL hai bước (khoảng 6 công thức)','F2L bằng quan sát thay vì chỉ làm theo công thức'],go:'CFOP|OLL cạnh'},
+{t:'Cấp 4: CFOP đầy đủ',time:'3 đến 6 tháng',goal:'Dưới 15 giây.',learn:['F2L đầy đủ (41 tình huống)','OLL đầy đủ (57 công thức)','PLL đầy đủ (21 công thức)'],go:'CFOP|F2L'},
+{t:'Cấp 5: Nâng cao',time:'Nhiều tháng đến nhiều năm',goal:'Dưới 10 giây và hơn nữa.',learn:['Nhìn trước (lookahead) để giải liền mạch','Kỹ thuật ngón tay cho từng công thức','Tối ưu chữ thập, thử thêm phương pháp Roux hoặc ZZ'],go:'CFOP|PLL'}],
+roadDone=load('rubik3dRoad',{});
+function renderRoad(){
+  var cur=-1,h='';ROAD.forEach(function(l,i){if(cur<0&&!roadDone[i])cur=i});
+  h+='<p class="mute">'+(cur<0?'Bạn đã hoàn thành cả lộ trình. Hãy tiếp tục luyện để giảm thời gian.':'Bạn đang ở '+ROAD[cur].t+'. Mốc thời gian chỉ để tham khảo, mỗi người tiến bộ với tốc độ riêng.')+'</p>';
+  ROAD.forEach(function(l,i){h+='<div class="lv'+(i===cur?' cur':'')+(roadDone[i]?' done':'')+'"><div class="lv-h"><b>'+l.t+'</b><span class="mute">'+l.time+'</span></div><p>Mục tiêu: '+l.goal+'</p><ul>'+l.learn.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul><div class="lv-b"><button class="mini" data-go="'+l.go+'">Bắt đầu cấp này</button><label class="chk"><input type="checkbox" data-d="'+i+'"'+(roadDone[i]?' checked':'')+'> Đã hoàn thành</label></div></div>'});
+  $('roadBody').innerHTML=h;
+}
 // ===== Giờ & thống kê =====
 function fmt(ms){
   if(ms==null||!isFinite(ms))return '—';var cs=Math.round(ms/10),s=Math.floor(cs/100),c=cs%100;
@@ -701,11 +877,14 @@ function init(){
   $('cube').value=compCube;setMode(mode,true);init3d();applyScramble();
   var pad=$('pad'),h='';['','\''].forEach(function(m){['U','D','L','R','F','B'].forEach(function(f){h+='<button data-m="'+f+m+'">'+f+m+'</button>'})});
   pad.innerHTML=h;pad.addEventListener('click',function(e){var b=e.target.closest('button');if(b)move(b.getAttribute('data-m'),false)});
-  $('tabComp').onclick=function(){setMode('comp')};$('tabPrac').onclick=function(){setMode('prac')};$('tabSolve').onclick=function(){setMode('solve')};initSolve();
+  $('tabComp').onclick=function(){setMode('comp')};$('tabPrac').onclick=function(){setMode('prac')};$('tabSolve').onclick=function(){setMode('solve')};initSolve();renderRoad();
+  $('roadBody').addEventListener('click',function(e){var b=e.target.closest('button[data-go]');if(b&&st==='idle')goStep(b.getAttribute('data-go'))});
+  $('roadBody').addEventListener('change',function(e){var c=e.target;if(c.hasAttribute&&c.hasAttribute('data-d')){roadDone[c.getAttribute('data-d')]=c.checked;save('rubik3dRoad',roadDone);renderRoad()}});
+  $('emph').onchange=function(){emphMap[pracSess]=this.checked;save('rubik3dEmph',emphMap);setLook();applyLook()};
   $('stepInfo').addEventListener('click',function(e){if(e.target.id==='bExample'&&st==='idle'&&EXAMPLE[pracSess]){curCase=null;scramble=EXAMPLE[pracSess];$('scr').textContent=scramble;applyScramble();showCase()}});
   $('picker').addEventListener('click',function(e){
     var b=e.target.closest('button');if(!b||st!=='idle')return;
-    pracSess=b.hasAttribute('data-m')?b.getAttribute('data-m')+'|'+METHODS[b.getAttribute('data-m')][0]:pracSess.split('|')[0]+'|'+b.getAttribute('data-s');
+    $('goNote').hidden=true;pracSess=b.hasAttribute('data-m')?b.getAttribute('data-m')+'|'+METHODS[b.getAttribute('data-m')][0]:pracSess.split('|')[0]+'|'+b.getAttribute('data-s');
     save('rubik3dSess',pracSess);sess=pracSess;setLook();renderPicker();newScramble();render();
   });
   $('cs').addEventListener('click',function(e){if(e.target.id==='bAlg'){var x=$('algT');x.hidden=!x.hidden;e.target.textContent=x.hidden?'Xem công thức':'Ẩn công thức'}});
